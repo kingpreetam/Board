@@ -44,7 +44,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -52,10 +58,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.SslcMasterApplication
 import com.example.ads.SharedUnityBannerBar
 import com.example.data.model.DifficultyLevel
 import com.example.data.model.SubjectId
 import com.example.ui.AppViewModel
+import com.example.ui.StudentCloudSyncViewModel
+import com.example.ui.components.PdfPreviewDialog
+import com.example.ui.components.PdfPreviewSource
 import com.example.ui.screens.AboutDeveloperScreen
 import com.example.ui.screens.BookmarksScreen
 import com.example.ui.screens.ChapterDetailScreen
@@ -167,8 +177,26 @@ fun SslcAppShell(viewModel: AppViewModel) {
     val activity = context as? Activity
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val toastMessage by viewModel.toastMessage.collectAsStateWithLifecycle()
+    val cloudSyncViewModel: StudentCloudSyncViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer {
+                val app = this[APPLICATION_KEY] as? SslcMasterApplication
+                StudentCloudSyncViewModel(app?.cloudContentRepository)
+            }
+        }
+    )
+    val cloudBundle by cloudSyncViewModel.cloudBundle.collectAsStateWithLifecycle()
+    var previewPdfSource by remember { mutableStateOf<PdfPreviewSource?>(null) }
+
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
+
+    if (previewPdfSource != null) {
+        PdfPreviewDialog(
+            source = previewPdfSource!!,
+            onDismiss = { previewPdfSource = null }
+        )
+    }
 
     LaunchedEffect(toastMessage) {
         toastMessage?.let {
@@ -387,8 +415,15 @@ fun SslcAppShell(viewModel: AppViewModel) {
                             val chapterId = entry.arguments?.getString("chapterId").orEmpty()
                             val chapter = viewModel.curriculum.chapterById(chapterId)
                             if (chapter != null) {
+                                val chapterCloudLba = remember(cloudBundle.publishedLbaMaterials, chapter.id, chapter.subjectId, chapter.chapterNumber) {
+                                    cloudBundle.publishedLbaMaterials.filter {
+                                        it.chapterId == chapter.id ||
+                                            (it.subject == chapter.subjectId && it.chapterNumber == chapter.chapterNumber)
+                                    }
+                                }
                                 LbaMaterialScreen(
                                     chapter = chapter,
+                                    cloudLbaMaterials = chapterCloudLba,
                                     isOnline = uiState.isOnline,
                                     bookmarkedIds = uiState.bookmarkedIds,
                                     onBack = { navController.popBackStack() },
@@ -401,7 +436,8 @@ fun SslcAppShell(viewModel: AppViewModel) {
                                             subtitle = subtitle,
                                             answerPreview = ans
                                         )
-                                    }
+                                    },
+                                    onPreviewPdf = { previewPdfSource = it }
                                 )
                             }
                         }
@@ -508,6 +544,7 @@ fun SslcAppShell(viewModel: AppViewModel) {
                         composable(Routes.PYQ) {
                             PyqScreen(
                                 papers = viewModel.curriculum.allPyqPapers,
+                                cloudPyqPapers = cloudBundle.publishedPyqPapers,
                                 isOnline = uiState.isOnline,
                                 onBack = { navController.popBackStack() },
                                 onOpenPaper = { paper ->
@@ -517,7 +554,8 @@ fun SslcAppShell(viewModel: AppViewModel) {
                                     ) {
                                         navController.navigate(Routes.pyqDetail(paper.id))
                                     }
-                                }
+                                },
+                                onPreviewPdf = { previewPdfSource = it }
                             )
                         }
 
@@ -543,6 +581,7 @@ fun SslcAppShell(viewModel: AppViewModel) {
                         composable(Routes.MODEL_LIST) {
                             ModelExamListScreen(
                                 papers = viewModel.curriculum.allModelPapers,
+                                cloudModelPapers = cloudBundle.publishedModelPapers,
                                 isOnline = uiState.isOnline,
                                 onBack = { navController.popBackStack() },
                                 onSelectPaper = { paper ->
@@ -560,7 +599,8 @@ fun SslcAppShell(viewModel: AppViewModel) {
                                     ) {
                                         ExternalIntents.openWebUrl(context, paper.officialPortalUrl)
                                     }
-                                }
+                                },
+                                onPreviewPdf = { previewPdfSource = it }
                             )
                         }
 
@@ -634,6 +674,7 @@ fun SslcAppShell(viewModel: AppViewModel) {
                         composable(Routes.SETTINGS) {
                             SettingsScreen(
                                 uiState = uiState,
+                                cloudBundle = cloudBundle,
                                 onSetTheme = { viewModel.setThemePreference(it) },
                                 onSetSoundEnabled = { viewModel.setSoundEnabled(it) },
                                 onOpenReminders = { navController.navigate(Routes.REMINDERS) },

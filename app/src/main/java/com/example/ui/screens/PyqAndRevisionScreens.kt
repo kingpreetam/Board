@@ -22,9 +22,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.OpenInBrowser
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.Button
@@ -54,6 +56,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.data.cloud.CloudPyqPaper
 import com.example.data.local.BookmarkEntity
 import com.example.data.model.ChapterContent
 import com.example.data.model.DiagramStudyGuide
@@ -64,6 +67,7 @@ import com.example.data.model.SubjectiveQuestion
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.ExamDiagramCanvas
 import com.example.ui.components.MarksBadge
+import com.example.ui.components.PdfPreviewSource
 import com.example.ui.components.accentColor
 import com.example.util.ExternalIntents
 
@@ -71,12 +75,16 @@ import com.example.util.ExternalIntents
 @Composable
 fun PyqScreen(
     papers: List<PyqPaperMeta>,
+    cloudPyqPapers: List<CloudPyqPaper> = emptyList(),
     isOnline: Boolean,
     onBack: () -> Unit,
-    onOpenPaper: (PyqPaperMeta) -> Unit
+    onOpenPaper: (PyqPaperMeta) -> Unit,
+    onPreviewPdf: (PdfPreviewSource) -> Unit = {}
 ) {
     val context = LocalContext.current
-    val years = remember(papers) { papers.map { it.year }.distinct().sortedDescending() }
+    val years = remember(papers, cloudPyqPapers) {
+        (papers.map { it.year } + cloudPyqPapers.map { it.examinationYear }).distinct().sortedDescending()
+    }
     var selectedYear by rememberSaveable { mutableStateOf<Int?>(null) }
     var selectedSubjectName by rememberSaveable { mutableStateOf<String?>(null) }
     val selectedSubject = selectedSubjectName?.let { runCatching { SubjectId.valueOf(it) }.getOrNull() }
@@ -85,6 +93,12 @@ fun PyqScreen(
         papers.filter { p ->
             (selectedYear == null || p.year == selectedYear) &&
                 (selectedSubject == null || p.subjectId == selectedSubject)
+        }
+    }
+    val filteredCloud = remember(cloudPyqPapers, selectedYear, selectedSubject) {
+        cloudPyqPapers.filter { p ->
+            (selectedYear == null || p.examinationYear == selectedYear) &&
+                (selectedSubject == null || p.subject == selectedSubject)
         }
     }
 
@@ -172,6 +186,65 @@ fun PyqScreen(
                             onClick = { selectedSubjectName = subj.name },
                             label = { Text(subj.shortName) }
                         )
+                    }
+                }
+            }
+
+            if (filteredCloud.isNotEmpty()) {
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.CloudDone, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "Latest Published PYQ Papers (${filteredCloud.size})",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                items(filteredCloud, key = { "cloud_pyq_${it.documentId}" }) { cp ->
+                    val accent = cp.subject.accentColor()
+                    Card(
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)),
+                        border = BorderStroke(1.dp, accent.copy(alpha = 0.4f))
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Surface(shape = RoundedCornerShape(8.dp), color = accent.copy(alpha = 0.14f)) {
+                                Text(
+                                    text = "${cp.examinationYear} • ${cp.subject.displayName} • ${cp.medium} Medium",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = accent,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                            Text(cp.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            if (cp.solutionsText.isNotBlank()) {
+                                Text(cp.solutionsText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (cp.pdfUrl.startsWith("https://")) {
+                                    Button(
+                                        onClick = { onPreviewPdf(PdfPreviewSource.RemoteUrl(cp.pdfUrl, cp.title)) },
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(Icons.Filled.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Open PDF")
+                                    }
+                                }
+                                if (cp.answerKeyUrl.startsWith("https://")) {
+                                    OutlinedButton(
+                                        onClick = { onPreviewPdf(PdfPreviewSource.RemoteUrl(cp.answerKeyUrl, "${cp.title} – Answer Key")) },
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) { Text("Answer Key") }
+                                }
+                            }
+                        }
                     }
                 }
             }

@@ -24,7 +24,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.OpenInBrowser
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
@@ -58,10 +60,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.data.cloud.CloudModelPaper
 import com.example.data.model.McqQuestion
 import com.example.data.model.ModelExamPaper
 import com.example.data.model.SubjectId
 import com.example.ui.components.MarksBadge
+import com.example.ui.components.PdfPreviewSource
 import com.example.ui.components.accentColor
 import com.example.ui.components.icon
 import com.example.ui.theme.CorrectGreen
@@ -73,15 +77,20 @@ import kotlinx.coroutines.delay
 @Composable
 fun ModelExamListScreen(
     papers: List<ModelExamPaper>,
+    cloudModelPapers: List<CloudModelPaper> = emptyList(),
     isOnline: Boolean,
     onBack: () -> Unit,
     onSelectPaper: (ModelExamPaper) -> Unit,
-    onOpenOfficialPaper: (ModelExamPaper) -> Unit
+    onOpenOfficialPaper: (ModelExamPaper) -> Unit,
+    onPreviewPdf: (PdfPreviewSource) -> Unit = {}
 ) {
     var selectedSubjectName by rememberSaveable { mutableStateOf<String?>(null) }
     val selectedSubject = selectedSubjectName?.let { runCatching { SubjectId.valueOf(it) }.getOrNull() }
     val filteredPapers = remember(papers, selectedSubject) {
         if (selectedSubject == null) papers else papers.filter { it.subjectId == selectedSubject }
+    }
+    val filteredCloudPapers = remember(cloudModelPapers, selectedSubject) {
+        if (selectedSubject == null) cloudModelPapers else cloudModelPapers.filter { it.subject == selectedSubject }
     }
 
     Column(
@@ -128,6 +137,79 @@ fun ModelExamListScreen(
                             onClick = { selectedSubjectName = subj.name },
                             label = { Text("${subj.shortName} ($count)") }
                         )
+                    }
+                }
+            }
+
+            if (filteredCloudPapers.isNotEmpty()) {
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Filled.CloudDone,
+                            contentDescription = "Published Cloud Papers",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "Latest Published Model Papers (${filteredCloudPapers.size})",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                items(filteredCloudPapers, key = { "cloud_mp_${it.documentId}" }) { cp ->
+                    val accent = cp.subject.accentColor()
+                    Card(
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)),
+                        border = BorderStroke(1.dp, accent.copy(alpha = 0.4f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("student_cloud_model_paper_${cp.documentId}")
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Surface(shape = RoundedCornerShape(8.dp), color = accent.copy(alpha = 0.16f)) {
+                                    Text(
+                                        text = "Model Paper #${cp.paperNumber} • ${cp.academicYear}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = accent,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                Text(cp.subject.displayName, style = MaterialTheme.typography.labelMedium)
+                            }
+                            Text(cp.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            if (cp.description.isNotBlank()) {
+                                Text(cp.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (cp.pdfUrl.startsWith("https://")) {
+                                    Button(
+                                        onClick = { onPreviewPdf(PdfPreviewSource.RemoteUrl(cp.pdfUrl, cp.title)) },
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(Icons.Filled.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Open PDF")
+                                    }
+                                }
+                                if (cp.answerKeyUrl.startsWith("https://")) {
+                                    OutlinedButton(
+                                        onClick = { onPreviewPdf(PdfPreviewSource.RemoteUrl(cp.answerKeyUrl, "${cp.title} – Answer Key")) },
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text("Answer Key")
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

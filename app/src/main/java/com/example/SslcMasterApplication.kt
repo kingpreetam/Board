@@ -1,11 +1,13 @@
 package com.example
 
 import android.app.Application
+import com.example.data.cloud.CloudContentRepository
 import com.example.data.local.AppDatabase
 import com.example.data.local.PreferencesRepository
 import com.example.data.repository.CurriculumRepository
 import com.example.data.repository.StudyRepository
 import com.example.util.NetworkMonitor
+import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,6 +27,13 @@ class SslcMasterApplication : Application() {
         private set
     lateinit var networkMonitor: NetworkMonitor
         private set
+
+    val cloudContentRepository: CloudContentRepository? by lazy {
+        runCatching {
+            val dbId = getString(R.string.firestore_database_id)
+            CloudContentRepository(FirebaseFirestore.getInstance(dbId))
+        }.getOrNull()
+    }
 
     override fun onCreate() {
         super.onCreate()

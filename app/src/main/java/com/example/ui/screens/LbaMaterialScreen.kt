@@ -25,10 +25,13 @@ import androidx.compose.material.icons.filled.AssignmentTurnedIn
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.OpenInBrowser
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,9 +56,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.data.cloud.CloudLbaMaterial
 import com.example.data.model.ChapterContent
 import com.example.data.model.DifficultyLevel
 import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.PdfPreviewSource
 import com.example.ui.components.accentColor
 import com.example.util.ExternalIntents
 
@@ -67,10 +72,12 @@ import com.example.util.ExternalIntents
 @Composable
 fun LbaMaterialScreen(
     chapter: ChapterContent,
+    cloudLbaMaterials: List<CloudLbaMaterial> = emptyList(),
     isOnline: Boolean,
     bookmarkedIds: Set<String>,
     onBack: () -> Unit,
-    onBookmarkLbaQuestion: (id: String, title: String, subtitle: String, answer: String) -> Unit
+    onBookmarkLbaQuestion: (id: String, title: String, subtitle: String, answer: String) -> Unit,
+    onPreviewPdf: (PdfPreviewSource) -> Unit = {}
 ) {
     val context = LocalContext.current
     val accent = chapter.subjectId.accentColor()
@@ -174,6 +181,57 @@ fun LbaMaterialScreen(
                                 if (isOnline) "Official DSERT LBA Portal (dsert.karnataka.gov.in)"
                                 else "Connect online to open DSERT Portal"
                             )
+                        }
+                    }
+                }
+            }
+
+            if (cloudLbaMaterials.isNotEmpty()) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.CloudDone, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = "Latest Published LBA Materials (${cloudLbaMaterials.size})",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        cloudLbaMaterials.forEach { cloudLba ->
+                            Card(
+                                shape = RoundedCornerShape(18.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
+                            ) {
+                                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(cloudLba.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                    if (cloudLba.pdfUrl.startsWith("https://")) {
+                                        Button(
+                                            onClick = { onPreviewPdf(PdfPreviewSource.RemoteUrl(cloudLba.pdfUrl, cloudLba.title)) },
+                                            shape = RoundedCornerShape(12.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Icon(Icons.Filled.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text("Preview Published LBA PDF")
+                                        }
+                                    }
+                                    if (cloudLba.questionsText.isNotBlank()) {
+                                        Text("Questions:\n${cloudLba.questionsText}", style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    if (cloudLba.answersText.isNotBlank()) {
+                                        Text("Answers:\n${cloudLba.answersText}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    if (cloudLba.mcqsText.isNotBlank()) {
+                                        Text("MCQs:\n${cloudLba.mcqsText}", style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    if (cloudLba.explanationsText.isNotBlank()) {
+                                        Text("Explanations:\n${cloudLba.explanationsText}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
                         }
                     }
                 }

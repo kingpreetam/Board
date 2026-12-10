@@ -17,9 +17,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import android.content.Intent
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Login
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Info
@@ -56,11 +62,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.BuildConfig
 import com.example.R
+import com.example.admin.AdminActivity
 import com.example.ads.UnityAdsManager
 import com.example.ads.UnityBannerManager
+import com.example.data.cloud.GoogleAuthManager
+import com.example.data.cloud.StudentCloudBundle
 import com.example.ui.AppUiState
 import com.example.ui.components.InstagramDeveloperCard
 import com.example.ui.theme.ThemePreference
@@ -69,6 +80,7 @@ import com.example.util.ExternalIntents
 @Composable
 fun SettingsScreen(
     uiState: AppUiState,
+    cloudBundle: StudentCloudBundle = StudentCloudBundle(),
     onSetTheme: (ThemePreference) -> Unit,
     onSetSoundEnabled: (Boolean) -> Unit,
     onOpenReminders: () -> Unit,
@@ -77,6 +89,12 @@ fun SettingsScreen(
     onResetProgress: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val activity = context as? Activity
+    val scope = rememberCoroutineScope()
+    val credentialManager = remember(context) { CredentialManager.create(context) }
+    var authBusy by remember { mutableStateOf(false) }
+    var authError by remember { mutableStateOf<String?>(null) }
     var showResetDialog by remember { mutableStateOf(false) }
     val bannerState by UnityBannerManager.bannerState.collectAsStateWithLifecycle()
 
@@ -123,6 +141,133 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+
+        // Live Cloud Material Synchronization Card (Student Google Sign-In)
+        item {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = if (cloudBundle.isSignedIn) Icons.Filled.CloudDone else Icons.Filled.CloudSync,
+                            contentDescription = "Cloud sync",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (cloudBundle.isSignedIn) "Live Cloud Sync Active" else "Live Cloud Study Updates",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            val totalPublished = cloudBundle.publishedModelPapers.size +
+                                cloudBundle.publishedLbaMaterials.size +
+                                cloudBundle.publishedPyqPapers.size
+                            Text(
+                                text = if (cloudBundle.isSignedIn) {
+                                    "Signed in as ${cloudBundle.userEmail ?: "Student"} • $totalPublished live published materials synced"
+                                } else {
+                                    "Sign in with Google to automatically receive newly published Model Papers, LBA PDFs, and PYQs from the cloud."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    if (authError != null) {
+                        Text(
+                            text = authError.orEmpty(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    if (cloudBundle.isSignedIn) {
+                        TextButton(
+                            onClick = {
+                                GoogleAuthManager.signOut(credentialManager, scope)
+                            },
+                            modifier = Modifier.testTag("student_cloud_signout_btn")
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Sign Out of Cloud Sync")
+                        }
+                    } else {
+                        Button(
+                            onClick = {
+                                if (activity == null) return@Button
+                                authBusy = true
+                                authError = null
+                                GoogleAuthManager.launchInteractiveSignIn(
+                                    activity = activity,
+                                    credentialManager = credentialManager,
+                                    scope = scope,
+                                    onAuthSuccess = { authBusy = false },
+                                    onAuthError = { msg ->
+                                        authBusy = false
+                                        authError = msg
+                                    },
+                                    onAuthCancelled = { authBusy = false }
+                                )
+                            },
+                            enabled = !authBusy,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("student_cloud_signin_btn")
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.Login, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(if (authBusy) "Signing in…" else "Sign in with Google for Live Updates")
+                        }
+                    }
+                }
+            }
+        }
+
+        // Administrator Version Entrypoint (Protected by Firebase Auth & Super Admin Rules)
+        item {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        context.startActivity(Intent(context, AdminActivity::class.java))
+                    }
+                    .testTag("settings_open_admin_console_card")
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Filled.AdminPanelSettings,
+                        contentDescription = "Admin Console",
+                        tint = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.size(30.dp)
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Admin Version • Content Manager",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Super Administrator (${ExternalIntents.DEVELOPER_NAME}) • Upload & publish Model Papers, LBA & PYQs",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                }
+            }
         }
 
         // Theme Appearance Card

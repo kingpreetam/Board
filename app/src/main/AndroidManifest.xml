@@ -53,6 +53,13 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".admin.AdminActivity"
+            android:exported="true"
+            android:label="@string/admin_app_name"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.MyApplication" />
+
         <receiver
             android:name=".reminders.ReminderReceiver"
             android:enabled="true"

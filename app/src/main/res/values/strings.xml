@@ -15,4 +15,8 @@
     <string name="reminder_channel_desc">Daily study goals, subject schedules, and revision reminders for Karnataka SSLC 2027.</string>
     <string name="disclaimer_important_questions">Curated from KSEAB Class 10 syllabus weightage and frequently tested concepts. Appearance in the official board examination is not guaranteed.</string>
     <string name="disclaimer_pyq_source">Questions are tagged with their examination year for study reference. Official KSEAB PDF papers open directly on the Karnataka government portal.</string>
+    <string name="admin_app_name">SSLC Master 2027 Admin</string>
+    <string name="admin_role_super">Super Administrator</string>
+    <string name="admin_sign_in_cta">Sign in with Google (Admin)</string>
+    <string name="student_cloud_sync_title">Live Cloud Updates</string>
 </resources>

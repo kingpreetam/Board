@@ -1,0 +1,457 @@
+{
+  "entities": {
+    "ModelPaper": {
+      "title": "ModelPaper",
+      "description": "Karnataka SSLC 2026-27 Model Question Paper (1-24) managed by Super Admin and synced live to Students when PUBLISHED.",
+      "type": "object",
+      "properties": {
+        "paper_number": {
+          "type": "integer",
+          "description": "Model paper slot number from 1 to 24."
+        },
+        "subject": {
+          "type": "string",
+          "enum": ["MATHEMATICS", "SCIENCE", "SOCIAL_SCIENCE", "ENGLISH", "KANNADA", "HINDI"],
+          "description": "Subject identifier matching SubjectId enum."
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title of the model question paper."
+        },
+        "academic_year": {
+          "type": "string",
+          "description": "Academic year string (e.g. 2026-2027)."
+        },
+        "pdf_url": {
+          "type": "string",
+          "description": "Verified HTTPS download URL for the uploaded PDF file (required when PUBLISHED)."
+        },
+        "answer_key_url": {
+          "type": "string",
+          "description": "Optional verified HTTPS download URL for the model paper answer key."
+        },
+        "description": {
+          "type": "string",
+          "description": "Blueprint summary or admin notes for the model paper."
+        },
+        "file_name": {
+          "type": "string",
+          "description": "Original PDF filename."
+        },
+        "file_size_bytes": {
+          "type": "integer",
+          "description": "PDF file size in bytes."
+        },
+        "storage_path": {
+          "type": "string",
+          "description": "Cloud Storage object path if uploaded to Firebase Storage."
+        },
+        "publication_status": {
+          "type": "string",
+          "enum": ["DRAFT", "PUBLISHED", "ARCHIVED"],
+          "description": "Publication workflow status. Only PUBLISHED documents are readable by students."
+        },
+        "uploaded_by_uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator who created the document."
+        },
+        "upload_date": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "paper_number",
+        "subject",
+        "title",
+        "academic_year",
+        "pdf_url",
+        "description",
+        "publication_status",
+        "uploaded_by_uid",
+        "upload_date",
+        "updated_at"
+      ]
+    },
+    "LbaMaterial": {
+      "title": "LbaMaterial",
+      "description": "Lesson-Based Assessment (LBA) chapter-wise PDF, questions, answers, MCQs, and explanations.",
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string",
+          "enum": ["MATHEMATICS", "SCIENCE", "SOCIAL_SCIENCE", "ENGLISH", "KANNADA", "HINDI"],
+          "description": "Subject identifier."
+        },
+        "chapter_id": {
+          "type": "string",
+          "description": "Verified chapter identifier."
+        },
+        "chapter_number": {
+          "type": "integer",
+          "description": "Chapter number within the subject."
+        },
+        "chapter_name": {
+          "type": "string",
+          "description": "Official chapter name."
+        },
+        "title": {
+          "type": "string",
+          "description": "LBA document title."
+        },
+        "pdf_url": {
+          "type": "string",
+          "description": "Optional verified HTTPS PDF URL for the LBA worksheet."
+        },
+        "questions_text": {
+          "type": "string",
+          "description": "Chapter-wise LBA questions content."
+        },
+        "answers_text": {
+          "type": "string",
+          "description": "Model answers for the LBA questions."
+        },
+        "mcqs_text": {
+          "type": "string",
+          "description": "Competency-based MCQ items for the chapter."
+        },
+        "explanations_text": {
+          "type": "string",
+          "description": "Detailed conceptual explanations."
+        },
+        "file_name": {
+          "type": "string",
+          "description": "Uploaded PDF file name."
+        },
+        "file_size_bytes": {
+          "type": "integer",
+          "description": "Uploaded PDF size in bytes."
+        },
+        "storage_path": {
+          "type": "string",
+          "description": "Cloud Storage object path."
+        },
+        "publication_status": {
+          "type": "string",
+          "enum": ["DRAFT", "PUBLISHED", "ARCHIVED"],
+          "description": "Publication workflow status."
+        },
+        "uploaded_by_uid": {
+          "type": "string",
+          "description": "Admin UID who created this record."
+        },
+        "upload_date": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "subject",
+        "chapter_id",
+        "chapter_number",
+        "chapter_name",
+        "title",
+        "pdf_url",
+        "questions_text",
+        "answers_text",
+        "mcqs_text",
+        "explanations_text",
+        "publication_status",
+        "uploaded_by_uid",
+        "upload_date",
+        "updated_at"
+      ]
+    },
+    "PyqPaper": {
+      "title": "PyqPaper",
+      "description": "Karnataka SSLC Previous Year Question Paper (PYQ) with answer key and step-by-step solutions.",
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string",
+          "enum": ["MATHEMATICS", "SCIENCE", "SOCIAL_SCIENCE", "ENGLISH", "KANNADA", "HINDI"],
+          "description": "Subject identifier."
+        },
+        "examination_year": {
+          "type": "integer",
+          "description": "Board examination year (2015-2035)."
+        },
+        "medium": {
+          "type": "string",
+          "enum": ["English", "Kannada", "Hindi", "Bilingual"],
+          "description": "Question paper medium."
+        },
+        "title": {
+          "type": "string",
+          "description": "PYQ paper title."
+        },
+        "pdf_url": {
+          "type": "string",
+          "description": "Verified HTTPS URL of the PYQ PDF."
+        },
+        "answer_key_url": {
+          "type": "string",
+          "description": "Optional verified HTTPS URL of the official answer key PDF."
+        },
+        "solutions_text": {
+          "type": "string",
+          "description": "Step-by-step written solutions."
+        },
+        "file_name": {
+          "type": "string",
+          "description": "Uploaded PDF file name."
+        },
+        "file_size_bytes": {
+          "type": "integer",
+          "description": "Uploaded PDF file size in bytes."
+        },
+        "storage_path": {
+          "type": "string",
+          "description": "Cloud Storage object path."
+        },
+        "publication_status": {
+          "type": "string",
+          "enum": ["DRAFT", "PUBLISHED", "ARCHIVED"],
+          "description": "Publication workflow status."
+        },
+        "uploaded_by_uid": {
+          "type": "string",
+          "description": "Admin UID who created this record."
+        },
+        "upload_date": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "subject",
+        "examination_year",
+        "medium",
+        "title",
+        "pdf_url",
+        "solutions_text",
+        "publication_status",
+        "uploaded_by_uid",
+        "upload_date",
+        "updated_at"
+      ]
+    },
+    "ChapterRecord": {
+      "title": "ChapterRecord",
+      "description": "Textbook chapter management record synced from verified Karnataka SSLC 2026-27 KTBS lists.",
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string",
+          "enum": ["MATHEMATICS", "SCIENCE", "SOCIAL_SCIENCE", "ENGLISH", "KANNADA", "HINDI"],
+          "description": "Subject identifier."
+        },
+        "chapter_number": {
+          "type": "integer",
+          "description": "Ordered chapter number."
+        },
+        "unit_group": {
+          "type": "string",
+          "description": "Textbook unit or part grouping."
+        },
+        "title": {
+          "type": "string",
+          "description": "Verified chapter title."
+        },
+        "chapter_notes": {
+          "type": "string",
+          "description": "Admin-managed chapter study notes."
+        },
+        "assigned_mcqs": {
+          "type": "string",
+          "description": "Assigned MCQ summaries or question IDs."
+        },
+        "assigned_lba": {
+          "type": "string",
+          "description": "Assigned LBA learning outcomes or questions."
+        },
+        "assigned_pyqs": {
+          "type": "string",
+          "description": "Assigned previous year question references."
+        },
+        "notes_pdf_url": {
+          "type": "string",
+          "description": "Optional verified HTTPS PDF URL for chapter notes."
+        },
+        "file_name": {
+          "type": "string",
+          "description": "Uploaded notes PDF filename."
+        },
+        "file_size_bytes": {
+          "type": "integer",
+          "description": "Uploaded notes PDF size in bytes."
+        },
+        "publication_status": {
+          "type": "string",
+          "enum": ["DRAFT", "PUBLISHED", "ARCHIVED"],
+          "description": "Publication workflow status."
+        },
+        "uploaded_by_uid": {
+          "type": "string",
+          "description": "Admin UID who created this record."
+        },
+        "upload_date": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "subject",
+        "chapter_number",
+        "unit_group",
+        "title",
+        "chapter_notes",
+        "assigned_mcqs",
+        "assigned_lba",
+        "assigned_pyqs",
+        "publication_status",
+        "uploaded_by_uid",
+        "upload_date",
+        "updated_at"
+      ]
+    },
+    "UploadAuditLog": {
+      "title": "UploadAuditLog",
+      "description": "Immutable administrator audit trail for uploads, edits, publications, and deletions.",
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": ["CREATE", "UPDATE", "PUBLISH", "UNPUBLISH", "ARCHIVE", "DELETE", "UPLOAD_PDF", "UPLOAD_FAILED"],
+          "description": "Audited admin operation type."
+        },
+        "collection_name": {
+          "type": "string",
+          "enum": ["model_papers", "lba_materials", "pyq_papers", "chapters", "admins"],
+          "description": "Target Firestore collection."
+        },
+        "target_doc_id": {
+          "type": "string",
+          "description": "Document identifier affected by the action."
+        },
+        "admin_uid": {
+          "type": "string",
+          "description": "Authenticated admin UID."
+        },
+        "admin_email": {
+          "type": "string",
+          "description": "Authenticated admin email."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["SUCCESS", "FAILED"],
+          "description": "Outcome of the operation."
+        },
+        "details": {
+          "type": "string",
+          "description": "Human-readable audit description."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable event server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "action",
+        "collection_name",
+        "target_doc_id",
+        "admin_uid",
+        "admin_email",
+        "status",
+        "details",
+        "created_at"
+      ]
+    },
+    "AdminProfile": {
+      "title": "AdminProfile",
+      "description": "Authorized administrator registry document.",
+      "type": "object",
+      "properties": {
+        "admin_name": {
+          "type": "string",
+          "description": "Administrator full name."
+        },
+        "email": {
+          "type": "string",
+          "description": "Verified administrator Google email."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["SUPER_ADMIN", "CONTENT_ADMIN"],
+          "description": "Administrator privilege tier."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this administrator account is active."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": ["admin_name", "email", "role", "active", "created_at", "updated_at"]
+    }
+  },
+  "firestore": {
+    "/model_papers/{documentId}": {
+      "schema": { "$ref": "#/entities/ModelPaper" },
+      "description": "Model question papers 1-24 across all 6 Karnataka SSLC subjects."
+    },
+    "/lba_materials/{documentId}": {
+      "schema": { "$ref": "#/entities/LbaMaterial" },
+      "description": "Chapter-wise Lesson-Based Assessment (LBA) materials."
+    },
+    "/pyq_papers/{documentId}": {
+      "schema": { "$ref": "#/entities/PyqPaper" },
+      "description": "Multi-year Karnataka SSLC Previous Year Question Papers."
+    },
+    "/chapters/{documentId}": {
+      "schema": { "$ref": "#/entities/ChapterRecord" },
+      "description": "Verified Karnataka SSLC 2026-27 textbook chapter records."
+    },
+    "/upload_audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/UploadAuditLog" },
+      "description": "Immutable admin upload and publication audit log."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminProfile" },
+      "description": "Authorized administrators managed exclusively by the Super Administrator."
+    }
+  }
+}
